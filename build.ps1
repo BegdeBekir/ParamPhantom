@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
 $Name = 'ParamPhantom'
-$TestClass = 'com.begdebekir.burp.paramphantom.SelfTest'
+$TestClass = 'io.github.begdebekir.burp.paramphantom.SelfTest'
 $ApiVersion = '2026.7'
 $ApiJar = "lib/montoya-api-$ApiVersion.jar"
 $ApiUrl = "https://repo1.maven.org/maven2/net/portswigger/burp/extensions/montoya-api/$ApiVersion/montoya-api-$ApiVersion.jar"

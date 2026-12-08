@@ -26,7 +26,8 @@ name. It also tests **JSON mass assignment** (`isAdmin`, `role`, `price`, `owner
 - **Unique values** per parameter (`<prefix>0001z`, `…0002z`) — a reflection identifies the parameter instantly.
 - **Bisection** for non-reflected behaviour changes (status, length, body similarity vs a two-sample stable baseline).
 - Locations: **query string**, **form body**, **JSON body**.
-- **Mass assignment** test with 28 privileged fields (`role`, `isAdmin`, `admin`, `verified`, `balance`, `price`, `owner_id`, `tenant_id` …).
+- **Mass assignment** test with 28 privileged fields (`role`, `isAdmin`, `admin`, `verified`, `balance`, `price`, `owner_id`, `tenant_id` …) — flagged when the
+  response **adopts the injected value** (e.g. `"role":"user"` → `"role":"admin"`, even in nested objects), when a new field is echoed back, or when the behaviour changes.
 - Built-in wordlist + **custom wordlist** loader; per-run request budget.
 
 ## How it works
@@ -97,16 +98,30 @@ cd ParamPhantom
 .\build.ps1         # Windows PowerShell
 ```
 
+### Maven / IntelliJ IDEA
+
+The repository is a standard Maven project (`pom.xml`), so it opens directly in **IntelliJ IDEA**, Eclipse or VS Code:
+*File → Open →* select the cloned folder. The Montoya API is a `provided` dependency — compiled against, never bundled.
+
+```bash
+mvn package         # compiles, runs the self-tests, writes target/ParamPhantom.jar
+mvn package -DskipTests
+```
+
+The Java package is `io.github.begdebekir.burp.paramphantom` (reverse-DNS of the author's GitHub Pages domain), so it never clashes with
+other extensions loaded in the same Burp instance.
+
 The detection logic lives in plain Java classes that are covered by `src/test/java/.../SelfTest.java`; the same tests run in
 [GitHub Actions](https://github.com/BegdeBekir/ParamPhantom/actions) on every push.
 
 ### Project layout
 
 ```
-src/main/java/com/begdebekir/burp/paramphantom/    extension + detection logic
-src/main/java/com/begdebekir/burp/common/   shared helpers (results table, issues, HTTP, similarity, JSON)
+src/main/java/io/github/begdebekir/burp/paramphantom/    extension + detection logic
+src/main/java/io/github/begdebekir/burp/common/   shared helpers (results table, issues, HTTP, similarity, JSON)
 src/test/java/                               dependency-free self-tests
-build.sh / build.ps1                         one-command build
+pom.xml                                      Maven build (IDE import, `mvn package`)
+build.sh / build.ps1                         one-command build without Maven
 ```
 
 ## Part of the Burp extension arsenal

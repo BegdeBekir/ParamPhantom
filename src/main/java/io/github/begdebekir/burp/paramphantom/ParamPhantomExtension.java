@@ -1,4 +1,4 @@
-package com.begdebekir.burp.paramphantom;
+package io.github.begdebekir.burp.paramphantom;
 
 import burp.api.montoya.BurpExtension;
 import burp.api.montoya.MontoyaApi;
@@ -10,13 +10,13 @@ import burp.api.montoya.scanner.audit.issues.AuditIssueConfidence;
 import burp.api.montoya.scanner.audit.issues.AuditIssueSeverity;
 import burp.api.montoya.ui.contextmenu.ContextMenuEvent;
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
-import com.begdebekir.burp.common.Issues;
-import com.begdebekir.burp.common.MiniJson;
-import com.begdebekir.burp.common.Net;
-import com.begdebekir.burp.common.ResultsTable;
-import com.begdebekir.burp.common.Text;
-import com.begdebekir.burp.common.Ui;
-import com.begdebekir.burp.common.Workers;
+import io.github.begdebekir.burp.common.Issues;
+import io.github.begdebekir.burp.common.MiniJson;
+import io.github.begdebekir.burp.common.Net;
+import io.github.begdebekir.burp.common.ResultsTable;
+import io.github.begdebekir.burp.common.Text;
+import io.github.begdebekir.burp.common.Ui;
+import io.github.begdebekir.burp.common.Workers;
 
 import javax.swing.*;
 import java.awt.*;
@@ -174,10 +174,12 @@ public class ParamPhantomExtension implements BurpExtension {
             Guesser.Obs o = obs(rr);
             if (o == null) continue;
             String why = base.differs(o);
-            boolean echoed = o.body().contains("\"" + f.getKey() + "\"") && !a.body().contains("\"" + f.getKey() + "\"");
+            boolean adopted = Guesser.adopted(a.body(), o.body(), f.getKey(), f.getValue());
+            boolean echoed = adopted || (o.body().contains("\"" + f.getKey() + "\"") && !a.body().contains("\"" + f.getKey() + "\""));
             if (why == null && !echoed) continue;
             found++;
-            String reason = echoed ? "field echoed back in response" + (why == null ? "" : "; " + why) : why;
+            String reason = adopted ? "response now shows " + f.getKey() + " = " + MiniJson.compact(f.getValue()) + (why == null ? "" : "; " + why)
+                    : echoed ? "field echoed back in response" + (why == null ? "" : "; " + why) : why;
             table.add(new Object[]{n.incrementAndGet(), Text.truncate(req.url(), 160), "MASS-ASSIGN", f.getKey() + " = " + MiniJson.compact(f.getValue()), reason},
                     echoed ? ResultsTable.RED : ResultsTable.ORANGE, "Request", Issues.mark(rr, "\"" + f.getKey() + "\"", "\"" + f.getKey() + "\""));
             report(original, rr, "Possible mass assignment: " + f.getKey(),

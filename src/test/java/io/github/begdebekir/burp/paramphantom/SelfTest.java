@@ -1,6 +1,6 @@
-package com.begdebekir.burp.paramphantom;
+package io.github.begdebekir.burp.paramphantom;
 
-import com.begdebekir.burp.test.T;
+import io.github.begdebekir.burp.test.T;
 
 import java.util.List;
 import java.util.Map;
@@ -45,6 +45,13 @@ public class SelfTest {
         Guesser.Obs noisy2 = new Guesser.Obs(200, 1040, "x".repeat(1040));
         Guesser.Baseline nb = new Guesser.Baseline(noisy1, noisy2);
         T.check("noise tolerated", nb.differs(new Guesser.Obs(200, 1060, "x".repeat(1060))) == null);
+        String before = "{\"name\":\"bob\",\"role\":\"user\",\"isAdmin\":false}";
+        T.check("adopted: role user->admin", Guesser.adopted(before, before.replace("\"user\"", "\"admin\""), "role", "admin"));
+        T.check("adopted: isAdmin false->true", Guesser.adopted(before, before.replace("false", "true"), "isAdmin", true));
+        T.check("not adopted: value unchanged", !Guesser.adopted(before, before, "role", "admin"));
+        T.check("not adopted: already admin before", !Guesser.adopted(before.replace("false", "true"), before.replace("false", "true"), "isAdmin", true));
+        T.check("adopted: nested key", Guesser.adopted("{\"user\":{}}", "{\"user\":{\"role\":\"admin\"}}", "role", "admin"));
+        T.check("not adopted: non-JSON", !Guesser.adopted("x", "<role>admin</role>", "role", "admin"));
         T.done();
     }
 }
