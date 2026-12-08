@@ -156,6 +156,20 @@ public final class Guesser {
         MASS_ASSIGNMENT.put("debug", true);
     }
 
+    /** Request headers that applications, frameworks and proxies commonly honour without documenting them. */
+    public static final List<String> HEADER_WORDLIST = List.of(
+            "X-Debug", "X-Debug-Mode", "Debug", "X-Debug-Token", "X-Forwarded-Host", "X-Forwarded-For", "X-Forwarded-Proto",
+            "X-Forwarded-Scheme", "X-Forwarded-Port", "X-Forwarded-Server", "X-Forwarded-Prefix", "X-Original-URL", "X-Rewrite-URL",
+            "X-Original-Host", "X-Host", "X-HTTP-Method-Override", "X-HTTP-Method", "X-Method-Override", "X-Real-IP", "X-Client-IP",
+            "True-Client-IP", "CF-Connecting-IP", "X-Originating-IP", "X-Remote-IP", "X-Remote-Addr", "X-Cluster-Client-IP", "Client-IP",
+            "X-Api-Version", "Api-Version", "X-Version", "Accept-Version", "X-Api-Key", "X-Auth-Token", "X-Access-Token", "X-User-Id",
+            "X-User", "X-Username", "X-Role", "X-Roles", "X-Admin", "X-Internal", "X-Internal-Request", "X-Tenant", "X-Tenant-Id",
+            "X-Account-Id", "X-Org-Id", "X-Request-Id", "X-Correlation-Id", "X-Trace", "X-Trace-Id", "X-Env", "X-Environment",
+            "X-Feature", "X-Features", "X-Feature-Flag", "X-Beta", "X-Preview", "X-Test", "X-Testing", "X-Dev", "X-Staging",
+            "X-Wap-Profile", "X-Device", "X-Platform", "X-Client", "X-Client-Version", "X-App-Version", "X-Locale", "X-Language",
+            "X-Country", "X-Region", "X-Timezone", "X-Bypass-Cache", "X-Cache-Bypass", "X-Purge", "X-Backend", "X-Upstream",
+            "X-Server", "X-Real-Host", "X-Original-Method", "X-Override-URL", "X-Middleware-Subrequest", "X-Amz-Website-Redirect-Location");
+
     public static final List<String> WORDLIST = List.of(
             "id", "user", "user_id", "userid", "uid", "username", "name", "email", "account", "account_id", "admin", "is_admin",
             "isAdmin", "role", "roles", "debug", "test", "testing", "dev", "verbose", "trace", "log", "logging", "mode", "env",

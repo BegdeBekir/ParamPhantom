@@ -36,7 +36,7 @@ public class ParamPhantomExtension implements BurpExtension {
     static final String BG = "Applications often accept parameters that are not visible in the UI: debug switches, legacy options or model fields. "
             + "Hidden parameters widen the attack surface; writable model fields (mass assignment) can let users change their own role, price or owner.";
 
-    enum Location { QUERY, BODY, JSON }
+    enum Location { QUERY, BODY, JSON, HEADER }
 
     private MontoyaApi api;
     private ExecutorService pool;
@@ -45,6 +45,7 @@ public class ParamPhantomExtension implements BurpExtension {
     private JSpinner budget;
     private JLabel status;
     private volatile List<String> customWords;
+    private volatile List<String> customHeaders;
     private final AtomicInteger n = new AtomicInteger();
 
     @Override
@@ -72,6 +73,13 @@ public class ParamPhantomExtension implements BurpExtension {
                 status.setText("Custom wordlist: " + w.size() + " names (+ built-in)");
             }
         });
+        JButton loadH = Ui.button("Load header wordlist…", e -> {
+            List<String> w = Ui.loadWordlist(null);
+            if (w != null) {
+                customHeaders = w;
+                status.setText("Custom header wordlist: " + w.size() + " names (+ " + Guesser.HEADER_WORDLIST.size() + " built-in)");
+            }
+        });
         table = new ResultsTable(api, new String[]{"#", "URL", "Location", "Parameter", "Evidence"},
                 new Class<?>[]{Integer.class, String.class, String.class, String.class, String.class});
         table.setColumnWidths(40, 420, 90, 180, 360);
@@ -79,7 +87,7 @@ public class ParamPhantomExtension implements BurpExtension {
         top.add(Ui.header("ParamPhantom — hidden parameters & mass assignment",
                 "Right-click a request → <b>ParamPhantom</b>. Parameters are guessed in batches with unique values; reflections identify a "
                         + "parameter at once, behaviour changes are bisected down to the responsible parameter. JSON bodies can also be tested for mass assignment."), BorderLayout.NORTH);
-        top.add(Ui.row(new JLabel("Params per request:"), chunk, new JLabel("Max requests per run:"), budget, load, status), BorderLayout.SOUTH);
+        top.add(Ui.row(new JLabel("Params per request:"), chunk, new JLabel("Max requests per run:"), budget, load, loadH, status), BorderLayout.SOUTH);
         JPanel root = new JPanel(new BorderLayout());
         root.add(top, BorderLayout.NORTH);
         root.add(table, BorderLayout.CENTER);
@@ -99,6 +107,11 @@ public class ParamPhantomExtension implements BurpExtension {
                 params.forEach((k, v) -> s.put(k, String.valueOf(v)));
                 return req.withBody(Guesser.addToQuery(req.bodyToString(), s));
             }
+            case HEADER: {
+                HttpRequest r = req;
+                for (Map.Entry<String, ?> e : params.entrySet()) r = Net.setHeader(r, e.getKey(), String.valueOf(e.getValue()));
+                return r;
+            }
             default: {
                 String b = Guesser.addToJson(req.bodyToString(), params);
                 return b == null ? req : req.withBody(b);
@@ -111,6 +124,7 @@ public class ParamPhantomExtension implements BurpExtension {
         l.add(Location.QUERY);
         if (req.contentType() == ContentType.URL_ENCODED) l.add(Location.BODY);
         if (req.contentType() == ContentType.JSON && MiniJson.asObject(MiniJson.tryParse(req.bodyToString())) != null) l.add(Location.JSON);
+        l.add(Location.HEADER);
         return l;
     }
 
@@ -127,15 +141,23 @@ public class ParamPhantomExtension implements BurpExtension {
         if (!base.stable()) api.logging().logToOutput("ParamPhantom: " + req.url() + " is not stable between identical requests; only reflections are reliable.");
 
         Set<String> existing = new HashSet<>();
-        for (ParsedHttpParameter p : req.parameters()) existing.add(p.name());
-        Set<String> words = new LinkedHashSet<>(Guesser.WORDLIST);
-        if (customWords != null) words.addAll(customWords);
-        words.removeAll(existing);
+        Set<String> words = new LinkedHashSet<>();
+        if (loc == Location.HEADER) {
+            req.headers().forEach(h -> existing.add(h.name().toLowerCase(java.util.Locale.ROOT)));
+            for (String w : Guesser.HEADER_WORDLIST) if (!existing.contains(w.toLowerCase(java.util.Locale.ROOT))) words.add(w);
+            if (customHeaders != null) for (String w : customHeaders) if (!existing.contains(w.toLowerCase(java.util.Locale.ROOT))) words.add(w);
+        } else {
+            for (ParsedHttpParameter p : req.parameters()) existing.add(p.name());
+            words.addAll(Guesser.WORDLIST);
+            if (customWords != null) words.addAll(customWords);
+            words.removeAll(existing);
+        }
         List<String> names = new ArrayList<>(words);
 
         String prefix = "pp" + Text.rand(4);
         Map<String, HttpRequestResponse> lastByKey = new LinkedHashMap<>();
-        int size = loc == Location.QUERY ? Math.min((Integer) chunk.getValue(), 60) : (Integer) chunk.getValue();
+        int size = loc == Location.QUERY ? Math.min((Integer) chunk.getValue(), 60)
+                : loc == Location.HEADER ? Math.min((Integer) chunk.getValue(), 20) : (Integer) chunk.getValue();
         Ui.later(() -> status.setText("Guessing " + names.size() + " names in " + loc + " of " + Text.truncate(req.url(), 80) + "…"));
         List<Guesser.Hit> hits = Guesser.discover(names, prefix, size, base, params -> {
             HttpRequestResponse rr = Net.send(api, build(req, loc, params));
@@ -148,8 +170,8 @@ public class ParamPhantomExtension implements BurpExtension {
             HttpRequestResponse ev = lastByKey.get(h.name());
             if (ev == null) ev = Net.send(api, build(req, loc, Map.of(h.name(), prefix + "0000z")));
             table.add(new Object[]{n.incrementAndGet(), Text.truncate(req.url(), 160), loc.name(), h.name(), h.reason()}, ResultsTable.YELLOW, "Request", ev);
-            report(original, ev, "Hidden parameter discovered: " + h.name(),
-                    "Adding the " + loc.name().toLowerCase() + " parameter " + Issues.code(h.name()) + " changes the response (" + Text.html(h.reason()) + ").",
+            report(original, ev, (loc == Location.HEADER ? "Hidden header discovered: " : "Hidden parameter discovered: ") + h.name(),
+                    "Adding the " + (loc == Location.HEADER ? "request header" : loc.name().toLowerCase() + " parameter") + " " + Issues.code(h.name()) + " changes the response (" + Text.html(h.reason()) + ").",
                     AuditIssueSeverity.INFORMATION, AuditIssueConfidence.FIRM);
         }
         Ui.later(() -> status.setText("Done: " + hits.size() + " hidden parameter(s) in " + Text.truncate(req.url(), 80)));
@@ -214,6 +236,7 @@ public class ParamPhantomExtension implements BurpExtension {
                     case QUERY -> "URL parameters";
                     case BODY -> "body parameters";
                     case JSON -> "JSON keys";
+                    case HEADER -> "request headers (" + Guesser.HEADER_WORDLIST.size() + ")";
                 });
                 it.addActionListener(e -> sel.forEach(rr -> Workers.run(api, pool, () -> guess(rr, loc))));
                 items.add(it);

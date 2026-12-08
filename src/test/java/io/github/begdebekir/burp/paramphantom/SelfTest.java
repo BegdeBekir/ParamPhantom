@@ -52,6 +52,8 @@ public class SelfTest {
         T.check("not adopted: already admin before", !Guesser.adopted(before.replace("false", "true"), before.replace("false", "true"), "isAdmin", true));
         T.check("adopted: nested key", Guesser.adopted("{\"user\":{}}", "{\"user\":{\"role\":\"admin\"}}", "role", "admin"));
         T.check("not adopted: non-JSON", !Guesser.adopted("x", "<role>admin</role>", "role", "admin"));
+        T.check("header wordlist has 80+ names", Guesser.HEADER_WORDLIST.size() >= 80);
+        T.eq("header wordlist has no duplicates", Guesser.HEADER_WORDLIST.size(), (int) Guesser.HEADER_WORDLIST.stream().map(String::toLowerCase).distinct().count());
         T.done();
     }
 }

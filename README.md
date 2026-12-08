@@ -29,6 +29,7 @@ name. It also tests **JSON mass assignment** (`isAdmin`, `role`, `price`, `owner
 - **Mass assignment** test with 28 privileged fields (`role`, `isAdmin`, `admin`, `verified`, `balance`, `price`, `owner_id`, `tenant_id` …) — flagged when the
   response **adopts the injected value** (e.g. `"role":"user"` → `"role":"admin"`, even in nested objects), when a new field is echoed back, or when the behaviour changes.
 - Built-in wordlist + **custom wordlist** loader; per-run request budget.
+- **Hidden request header discovery** (new in 1.2): 83 built-in headers (`X-Debug`, `X-Api-Version`, `X-Original-URL`, `X-Forwarded-*`, `X-Internal`, …) plus your own wordlist, guessed in batches with the same binary-search engine as parameters.
 
 ## How it works
 
@@ -70,6 +71,7 @@ Settings are stored with Burp's extension preferences and survive restarts.
 |---|---|
 | Hidden parameter discovered: *name* | Low |
 | Possible mass assignment: *field* | Medium (Tentative) |
+| Hidden header discovered | Information–Low |
 
 Every issue includes a full description, remediation advice and highlighted request/response evidence.
 
