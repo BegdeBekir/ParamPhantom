@@ -82,6 +82,7 @@ public class ParamPhantomExtension implements BurpExtension {
         });
         table = new ResultsTable(api, new String[]{"#", "URL", "Location", "Parameter", "Evidence"},
                 new Class<?>[]{Integer.class, String.class, String.class, String.class, String.class});
+        table.persistIn("table");
         table.setColumnWidths(40, 420, 90, 180, 360);
         JPanel top = new JPanel(new BorderLayout());
         top.add(Ui.header("ParamPhantom — hidden parameters & mass assignment",

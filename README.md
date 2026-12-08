@@ -30,6 +30,7 @@ name. It also tests **JSON mass assignment** (`isAdmin`, `role`, `price`, `owner
   response **adopts the injected value** (e.g. `"role":"user"` → `"role":"admin"`, even in nested objects), when a new field is echoed back, or when the behaviour changes.
 - Built-in wordlist + **custom wordlist** loader; per-run request budget.
 - **Hidden request header discovery** (new in 1.2): 83 built-in headers (`X-Debug`, `X-Api-Version`, `X-Original-URL`, `X-Forwarded-*`, `X-Internal`, …) plus your own wordlist, guessed in batches with the same binary-search engine as parameters.
+- **Reports & saved results** (new in 1.2.1): *Export report…* writes an HTML or Markdown report with the request/response evidence of every finding, and the results tables are saved in the Burp project file, so they are still there after a restart.
 
 ## How it works
 
@@ -83,7 +84,7 @@ Every issue includes a full description, remediation advice and highlighted requ
 | Automatic (Proxy-driven) analysis | ✅ | ✅ |
 | Scanner checks & issues in the Dashboard / Target tab | ✅ | — |
 
-Community users get every result in the extension's own table — use *Export CSV* to keep them.
+Every results table has **Export report…** (an HTML or Markdown report with the request/response evidence of each finding) and *Export CSV*. Results are also saved in the Burp project file and restored when Burp or the extension restarts (Community edition only has temporary projects, so export a report to keep them).
 
 ## Building from source
 
