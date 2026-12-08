@@ -29,6 +29,7 @@ name. It also tests **JSON mass assignment** (`isAdmin`, `role`, `price`, `owner
 - **Mass assignment** test with 28 privileged fields (`role`, `isAdmin`, `admin`, `verified`, `balance`, `price`, `owner_id`, `tenant_id` …) — flagged when the
   response **adopts the injected value** (e.g. `"role":"user"` → `"role":"admin"`, even in nested objects), when a new field is echoed back, or when the behaviour changes.
 - Built-in wordlist + **custom wordlist** loader; per-run request budget.
+- **Server-side parameter pollution** (new in 1.4): for every query / body parameter, the value is sent with `&zp…=1` and with `#junk` appended (URL-encoded, so the front-end decodes them into the *internal* API call). It is reported when the injected name shows up in the response (the internal API complained about it) or when `#` truncates the internal request (`value#junk` behaves like `value` while `valuejunk` does not). All three requests are attached as evidence.
 - **Hidden request header discovery** (new in 1.2): 83 built-in headers (`X-Debug`, `X-Api-Version`, `X-Original-URL`, `X-Forwarded-*`, `X-Internal`, …) plus your own wordlist, guessed in batches with the same binary-search engine as parameters.
 - **Reports & saved results** (new in 1.2.1): *Export report…* writes an HTML or Markdown report with the request/response evidence of every finding, and the results tables are saved in the Burp project file, so they are still there after a restart.
 
@@ -38,6 +39,7 @@ Param Miner is the reference tool for hidden parameters and cache keys. ParamPha
 
 - **Mass assignment testing** of privileged JSON / form fields (`role`, `isAdmin`, `price`, `owner_id` …), which Param Miner does not do.
 - **Unique value per guessed name**, so a reflected parameter is identified without bisection; bisection for behaviour changes.
+- **Server-side parameter pollution** (`#` truncation and injected `&` parameters reaching an internal API).
 - **Hidden request headers** with your own wordlists, results in a table with reports.
 
 ## How it works
@@ -62,7 +64,7 @@ in half recursively until single parameters remain.
 
 ## Usage
 
-Right-click a request → **ParamPhantom: guess hidden query / body / JSON parameters** or **ParamPhantom: test JSON mass assignment**. Results appear in the **ParamPhantom** tab.
+Right-click a request → **ParamPhantom: guess hidden query / body / JSON parameters**, **ParamPhantom: test JSON mass assignment** or **ParamPhantom: test server-side parameter pollution (# and & in values)**. Results appear in the **ParamPhantom** tab.
 
 ## Settings
 
@@ -81,6 +83,7 @@ Settings are stored with Burp's extension preferences and survive restarts.
 | Hidden parameter discovered: *name* | Low |
 | Possible mass assignment: *field* | Medium (Tentative) |
 | Hidden header discovered | Information–Low |
+| Server-side parameter pollution: *name* | Medium (Firm) |
 
 Every issue includes a full description, remediation advice and highlighted request/response evidence.
 
@@ -88,9 +91,8 @@ Every issue includes a full description, remediation advice and highlighted requ
 
 | Capability | Professional | Community |
 |---|:---:|:---:|
-| ParamPhantom tab, context menu, results table | ✅ | ✅ |
-| Automatic (Proxy-driven) analysis | ✅ | ✅ |
-| Scanner checks & issues in the Dashboard / Target tab | ✅ | — |
+| ParamPhantom tab and context-menu actions | ✅ | ✅ |
+| Issues in the Dashboard / Target tab | ✅ | — |
 
 Every results table has **Export report…** (an HTML or Markdown report with the request/response evidence of each finding) and *Export CSV*. Results are also saved in the Burp project file and restored when Burp or the extension restarts (Community edition only has temporary projects, so export a report to keep them).
 

@@ -214,6 +214,68 @@ public class ParamPhantomExtension implements BurpExtension {
         Ui.later(() -> status.setText("Mass assignment: " + total + " field(s) changed the response for " + Text.truncate(req.url(), 80)));
     }
 
+    /**
+     * Server-side parameter pollution: the front-end copies a parameter into a request to an internal API without URL-encoding it.
+     * A '#' then cuts off the rest of the internal query, and '&name=value' adds a parameter the internal API sees.
+     */
+    void pollution(HttpRequestResponse original) {
+        HttpRequest req = original.request();
+        Guesser.Obs a = obs(Net.send(api, req));
+        Guesser.Obs b = obs(Net.send(api, req));
+        if (a == null || b == null) return;
+        Guesser.Baseline base = new Guesser.Baseline(a, b);
+        int found = 0, tested = 0;
+        for (ParsedHttpParameter p : req.parameters()) {
+            if (p.type() != burp.api.montoya.http.message.params.HttpParameterType.URL
+                    && p.type() != burp.api.montoya.http.message.params.HttpParameterType.BODY) continue;
+            String v = java.net.URLDecoder.decode(p.value().replace("+", "%20"), java.nio.charset.StandardCharsets.UTF_8);
+            if (v.isEmpty()) continue;
+            tested++;
+            String junk = "zq" + Text.rand(5), injected = "zp" + Text.rand(5);
+            HttpRequestResponse garbageRr = Net.send(api, Net.withParamValue(req, p, v + junk));
+            HttpRequestResponse truncRr = Net.send(api, Net.withParamValue(req, p, v + "#" + junk));
+            HttpRequestResponse injectRr = Net.send(api, Net.withParamValue(req, p, v + "&" + injected + "=1"));
+            Guesser.Obs g = obs(garbageRr), t = obs(truncRr), in = obs(injectRr);
+            if (g == null || t == null || in == null) continue;
+            List<String> proofs = new ArrayList<>();
+            HttpRequestResponse ev = null;
+            // The internal API saw our parameter name (typically "unsupported parameter: zp…") although the front-end never shows our values.
+            if (in.body().contains(injected) && !g.body().contains(junk) && !a.body().contains(injected)) {
+                proofs.add("an injected '&" + injected + "=1' is named in the response: the value is copied unencoded into a query string");
+                ev = Issues.mark(injectRr, injected, injected);
+            }
+            // '#' ends the internal URL: "v#junk" behaves unlike "vjunk" (junk ignored), while "vjunk" itself is not a valid value.
+            boolean garbageChanges = base.differs(g) != null;
+            boolean truncDiffersFromGarbage = new Guesser.Baseline(g, g).differs(t) != null;
+            if (garbageChanges && truncDiffersFromGarbage && !t.body().contains(junk)) {
+                proofs.add("'" + v + "#…' is treated like '" + v + "' cut short, unlike '" + v + junk + "': '#' truncates a server-side URL");
+                if (ev == null) ev = truncRr;
+            }
+            if (proofs.isEmpty()) continue;
+            found++;
+            String name = p.name() + " (" + p.type() + ")";
+            LinkedHashMap<String, HttpRequestResponse> msgs = new LinkedHashMap<>();
+            msgs.put("Original", original);
+            msgs.put("Junk suffix", garbageRr);
+            msgs.put("# truncation", truncRr);
+            msgs.put("& injection", injectRr);
+            table.add(new Object[]{n.incrementAndGet(), Text.truncate(req.url(), 160), "SSPP", name, String.join("; ", proofs)}, ResultsTable.RED, msgs);
+            try {
+                api.siteMap().add(Issues.issue("Server-side parameter pollution: " + p.name(),
+                        "The parameter " + Issues.code(p.name()) + " is placed into a request to another (internal) API without URL-encoding:"
+                                + Issues.ul(proofs.stream().map(Text::html).toList())
+                                + "An attacker can add parameters to that internal request (for example <code>&amp;role=admin</code> or "
+                                + "<code>&amp;field=password_reset_token</code>) or cut off parameters the front-end appends (filters, tenant or ownership checks).",
+                        "URL-encode every value before it is placed into a URL for a back-end request, or build the request with a proper URL builder.",
+                        BG, original, AuditIssueSeverity.MEDIUM, AuditIssueConfidence.FIRM, ev == null ? injectRr : ev, garbageRr, truncRr));
+            } catch (Exception ignored) {
+                // Community edition
+            }
+        }
+        int f = found, t = tested;
+        Ui.later(() -> status.setText("Parameter pollution: " + f + " of " + t + " parameter(s) reach an internal request unencoded"));
+    }
+
     private void report(HttpRequestResponse base, HttpRequestResponse ev, String name, String detail, AuditIssueSeverity sev, AuditIssueConfidence conf) {
         try {
             api.siteMap().add(Issues.issue(name, detail,
@@ -241,6 +303,12 @@ public class ParamPhantomExtension implements BurpExtension {
                 });
                 it.addActionListener(e -> sel.forEach(rr -> Workers.run(api, pool, () -> guess(rr, loc))));
                 items.add(it);
+            }
+            if (first.parameters().stream().anyMatch(p -> p.type() == burp.api.montoya.http.message.params.HttpParameterType.URL
+                    || p.type() == burp.api.montoya.http.message.params.HttpParameterType.BODY)) {
+                JMenuItem sp = new JMenuItem("ParamPhantom: test server-side parameter pollution (# and & in values)");
+                sp.addActionListener(e -> sel.forEach(rr -> Workers.run(api, pool, () -> pollution(rr))));
+                items.add(sp);
             }
             if (locations(first).contains(Location.JSON)) {
                 JMenuItem ma = new JMenuItem("ParamPhantom: test JSON mass assignment (" + Guesser.MASS_ASSIGNMENT.size() + " fields)");
