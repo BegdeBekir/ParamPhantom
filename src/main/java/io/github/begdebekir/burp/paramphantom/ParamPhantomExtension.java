@@ -67,14 +67,14 @@ public class ParamPhantomExtension implements BurpExtension {
         budget = new JSpinner(new SpinnerNumberModel(400, 10, 20000, 50));
         status = new JLabel("Built-in wordlist: " + Guesser.WORDLIST.size() + " names");
         JButton load = Ui.button("Load custom wordlist…", e -> {
-            List<String> w = Ui.loadWordlist(null);
+            List<String> w = Ui.loadWordlist(Ui.frame(api));
             if (w != null) {
                 customWords = w;
                 status.setText("Custom wordlist: " + w.size() + " names (+ built-in)");
             }
         });
         JButton loadH = Ui.button("Load header wordlist…", e -> {
-            List<String> w = Ui.loadWordlist(null);
+            List<String> w = Ui.loadWordlist(Ui.frame(api));
             if (w != null) {
                 customHeaders = w;
                 status.setText("Custom header wordlist: " + w.size() + " names (+ " + Guesser.HEADER_WORDLIST.size() + " built-in)");
