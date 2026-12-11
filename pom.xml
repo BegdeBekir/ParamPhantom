@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Maven build for IDEs (IntelliJ IDEA, Eclipse, VS Code) and CI. `mvn package` runs the self-tests and writes target/ParamPhantom.jar -->
+<!-- Maven build for IDEs (IntelliJ IDEA, Eclipse, VS Code) and CI. `mvn package` runs the self-tests and writes target/PropertyScope.jar -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>io.github.begdebekir</groupId>
-    <artifactId>paramphantom</artifactId>
-    <version>1.4.0</version>
+    <artifactId>propertyscope</artifactId>
+    <version>2.0.0</version>
     <packaging>jar</packaging>
-    <name>ParamPhantom</name>
-    <description>Hidden parameter discovery and mass assignment</description>
-    <url>https://github.com/BegdeBekir/ParamPhantom</url>
+    <name>PropertyScope</name>
+    <description>Find over-exposed and mass-assignable JSON object properties (OWASP API3:2023)</description>
+    <url>https://github.com/BegdeBekir/PropertyScope</url>
 
     <licenses>
         <license>
@@ -38,7 +38,7 @@
     </dependencies>
 
     <build>
-        <finalName>ParamPhantom</finalName>
+        <finalName>PropertyScope</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -65,7 +65,7 @@
                                 <argument>-Djava.awt.headless=true</argument>
                                 <argument>-classpath</argument>
                                 <classpath/>
-                                <argument>io.github.begdebekir.burp.paramphantom.SelfTest</argument>
+                                <argument>io.github.begdebekir.burp.propertyscope.SelfTest</argument>
                             </arguments>
                         </configuration>
                     </execution>
